@@ -6,9 +6,6 @@ function get_sets()
     mote_include_version = 2
     include('Mote-Include.lua')
     set_language('japanese')
-
-    -- 装備定義ファイルの読み込み
-    include('PUP_gear.lua')
 end
 
 function job_setup()
@@ -29,9 +26,18 @@ function job_setup()
             base_self_command(cmdParams, eventArgs)
         end
     end
+end
 
-    -- 装備セット初期化（PUP_gear.lua）
-    if init_gear_sets then init_gear_sets() end
+-- Windower 標準の Mote-Mappings.lua (未改造) でもマニューバ装備が動くよう spellMap を返す
+local MANEUVER_SPELLS = S{
+    'ファイアマニューバ', 'アイスマニューバ', 'ウィンドマニューバ', 'アースマニューバ',
+    'サンダーマニューバ', 'ウォータマニューバ', 'ライトマニューバ', 'ダークマニューバ',
+}
+function job_get_spell_map(spell, default_spell_map)
+    if spell and spell.name and MANEUVER_SPELLS:contains(spell.name) then
+        return 'マニューバ'
+    end
+    return default_spell_map
 end
 
 -------------------------------------------------------------------
@@ -81,6 +87,16 @@ local function pet_set(name)
     return sets.midcast and sets.midcast.Pet and sets.midcast.Pet[name]
 end
 
+-- マトンWS用のセットから main を外した写しを返す（乾坤圏を持っているときは武器を替えないため）
+local function ws_set_for_main(set)
+    if not set or not player or not player.equipment or player.equipment.main ~= "乾坤圏" then return set end
+    local copy = {}
+    for slot, item in pairs(set) do
+        if slot ~= 'main' then copy[slot] = item end
+    end
+    return copy
+end
+
 -- マトン用装備を着る。set が無ければ何もしない
 local function wear_pet_gear(mode, set, now)
     pet_gear = mode
@@ -118,7 +134,7 @@ function job_pet_midcast(spell, action, spellMap, eventArgs)
     -- マトンのWS（連携属性を持つ技）
     elseif spell.skillchain_a then
         pet_gear = 'ws'
-        local set = pet_set(spell.japanese) or pet_set(spell.english) or pet_set('WeaponSkill')
+        local set = ws_set_for_main(pet_set(spell.japanese) or pet_set(spell.english) or pet_set('WeaponSkill'))
         if set then
             equip(set)
             eventArgs.handled = true
@@ -132,6 +148,18 @@ end
 function job_pet_aftercast(spell, action, spellMap, eventArgs)
     pet_gear = nil
     pet_gear_since = 0
+end
+
+-------------------------------------------------------------------
+-- 本体の行動の後処理 (Mote の後処理の最後)
+-------------------------------------------------------------------
+function job_post_aftercast(spell, action, spellMap, eventArgs)
+    -- Mote の default_aftercast は、マトンの行動中でなければ通常装備へ戻す。
+    -- そのときマトンWS用装備の印を消し、次の pup_tick で必要なら着直す
+    if pet_gear == 'ws' and not pet_midaction() and not (eventArgs and eventArgs.handled) then
+        pet_gear = nil
+        pet_gear_since = 0
+    end
 end
 
 -------------------------------------------------------------------
@@ -177,7 +205,7 @@ local function update_pet_gear(now)
     elseif want == 'flashbulb' then
         wear_pet_gear('flashbulb', pet_set('Flashbulb'), now)
     elseif want == 'ws' then
-        wear_pet_gear('ws', pet_set('WeaponSkill'), now)
+        wear_pet_gear('ws', ws_set_for_main(pet_set('WeaponSkill')), now)
     else
         restore_gear()
     end

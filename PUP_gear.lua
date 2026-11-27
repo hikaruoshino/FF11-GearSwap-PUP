@@ -72,23 +72,6 @@ function init_gear_sets()
     back="月明の羽衣",
     }
 
-    sets.idle.cut = {
-    range="Ｐ．ストリンガー+1",
-    ammo="ルブリカント+3",
-    head={ name="羅王頭成兜改", augments={'Pet: HP+125','Pet: Accuracy+20','Pet: Damage taken -4%',}},
-    body="ＦＯトベ+3",
-    hands={ name="羅王篠篭手改", augments={'Pet: HP+125','Pet: Accuracy+20','Pet: Damage taken -4%',}},
-    legs={ name="羅王板佩楯改", augments={'Pet: HP+125','Pet: Accuracy+20','Pet: Damage taken -4%',}},
-    feet="ムパカブーツ",
-    neck="エンパスネックレス",
-    waist="イーサベルト",
-    left_ear="ライムアイスピアス",
-    right_ear={ name="カラゴズピアス+1", augments={'System: 1 ID: 1676 Val: 0','Accuracy+15','Mag. Acc.+15','"Store TP"+5',}},
-    left_ring="オーバーベアリング",
-    right_ring="シュネデックリング",
-    back={ name="ビスシアスマント", augments={'Pet: Acc.+20 Pet: R.Acc.+20 Pet: Atk.+20 Pet: R.Atk.+20','Eva.+20 /Mag. Eva.+20','Pet: Accuracy+10 Pet: Rng. Acc.+10','Pet: "Regen"+10','Pet: "Regen"+5',}},
-    }
-
     -- 抜刀装備
     sets.engaged = {
 --    range="Ｐ．ストリンガー+1",
@@ -291,7 +274,11 @@ function init_gear_sets()
     }
     
     --共通WS定義読み込み
-    -- user-globals.lua が無いときは、ウェポンスキルごとの装備の割り当てを飛ばす
+    -- user-globals.lua が無い環境用の最小割り当て (ある場合は init_weapon_skill で上書き)
+    local WS_DAMAGE   = {'コンボ', '乱撃', 'スピンアタック', '空鳴拳', '双竜脚', '夢想阿修羅拳', '闘魂旋風脚', '四神円舞', 'ファイナルヘヴン', '連環六合圏'}
+    local WS_CRITICAL = {'バックハンドブロー', 'アスケーテンツォルン', 'ビクトリースマイト'}
+    for _, name in ipairs(WS_DAMAGE) do sets.precast.WS[name] = sets.precast.WS.Damage end
+    for _, name in ipairs(WS_CRITICAL) do sets.precast.WS[name] = sets.precast.WS.Critical end
     if init_weapon_skill then init_weapon_skill() end
 
 end
